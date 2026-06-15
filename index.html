@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#BA7517">
+<link rel="manifest" href="data:application/json,{}">
+<title>değirmen</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --orange:#EF9F27;
+  --orange-dark:#BA7517;
+  --orange-dim:#fff3d6;
+  --bg:#fffaf2;
+  --surface:#fff8ee;
+  --surface2:#fff3e0;
+  --surface3:#ffecc8;
+  --text:#1c1400;
+  --sub:#8e7540;
+  --border:rgba(186,117,23,.15);
+  --safe-top:env(safe-area-inset-top,24px);
+  --safe-bottom:env(safe-area-inset-bottom,16px);
+}
+html,body{height:100%;background:var(--bg);}
+body{font-family:-apple-system,system-ui,'Segoe UI',sans-serif;color:var(--text);display:flex;flex-direction:column;overflow:hidden;}
+
+.statusbar{height:calc(var(--safe-top));background:linear-gradient(160deg,#BA7517,#EF9F27);flex-shrink:0;}
+
+.topbar{background:linear-gradient(160deg,#BA7517,#EF9F27);padding:8px 16px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.logo-row{display:flex;align-items:center;gap:14px;}
+.logo-name{font-size:22px;font-weight:300;color:#fff;letter-spacing:4px;line-height:1;}
+.logo-slogan{font-size:10px;color:rgba(255,255,255,.65);letter-spacing:1.5px;font-weight:300;margin-top:3px;}
+.logo-by{font-size:8px;color:rgba(255,255,255,.4);letter-spacing:1.5px;font-weight:300;margin-top:2px;}
+.cur-group{display:flex;gap:3px;}
+.cur-pill{font-size:12px;padding:4px 11px;border:1.5px solid rgba(255,255,255,.35);border-radius:20px;background:transparent;color:rgba(255,255,255,.75);font-weight:500;cursor:pointer;}
+.cur-pill.active{background:rgba(255,255,255,.25);color:#fff;border-color:#fff;}
+
+.seg-wrap{padding:10px 16px 6px;background:var(--bg);}
+.seg{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:3px;gap:2px;}
+.seg-btn{flex:1;padding:8px;border:none;background:transparent;color:var(--sub);font-size:13px;font-weight:500;border-radius:10px;cursor:pointer;transition:all .2s;}
+.seg-btn.active{background:var(--orange-dark);color:#fff;}
+
+.income-hero{margin:0 16px 12px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px;}
+.income-label{font-size:11px;color:var(--sub);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+.income-row{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px;}
+.income-input-wrap{display:flex;align-items:center;gap:4px;}
+.income-sym{font-size:28px;font-weight:300;color:var(--orange-dark);}
+.income-input{font-size:36px;font-weight:300;color:var(--orange-dark);background:transparent;border:none;outline:none;width:150px;border-bottom:1px solid rgba(186,117,23,.3);}
+.income-input:focus{border-bottom-color:var(--orange-dark);}
+.income-right{text-align:right;}
+.income-sub-lbl{font-size:10px;color:var(--sub);margin-bottom:2px;}
+.income-sub-val{font-size:16px;font-weight:500;color:var(--text);}
+.slider-row{display:flex;align-items:center;gap:10px;}
+.slider-row span{font-size:10px;color:var(--sub);}
+input[type=range]{flex:1;accent-color:var(--orange-dark);height:3px;}
+.slider-hint{text-align:center;font-size:10px;color:var(--sub);margin-top:6px;letter-spacing:0.5px;}
+
+/* SCROLL */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(var(--safe-bottom) + 72px);}
+
+/* ALERT */
+.alert{border-radius:14px;padding:10px 14px;font-size:13px;margin-bottom:12px;border:1px solid;}
+.a-ok{background:#e8f5e0;color:#3B6D11;border-color:rgba(59,109,17,.2);}
+.a-warn{background:#fff3cc;color:#854F0B;border-color:rgba(133,79,11,.2);}
+.a-bad{background:#fde8e8;color:#A32D2D;border-color:rgba(163,45,45,.2);}
+
+/* SUMMARY STRIP */
+.summary-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.sum-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px;}
+.sum-label{font-size:10px;color:var(--sub);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;}
+.sum-val{font-size:16px;font-weight:500;}
+.sum-sub{font-size:10px;color:var(--sub);margin-top:2px;}
+
+/* SECTION */
+.section-hdr{font-size:11px;font-weight:500;color:var(--sub);text-transform:uppercase;letter-spacing:.08em;margin:16px 0 8px 2px;display:flex;align-items:center;justify-content:space-between;}
+.add-btn-inline{font-size:12px;color:var(--orange-dark);background:none;border:none;cursor:pointer;font-weight:500;letter-spacing:.5px;}
+
+/* ROW GROUP */
+.row-group{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:4px;}
+.row-inner{display:flex;align-items:center;padding:12px 14px;gap:10px;border-bottom:1px solid var(--border);}
+.row-inner:last-child{border-bottom:none;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.row-text{flex:1;}
+.row-name{font-size:14px;font-weight:400;color:var(--text);}
+.row-note{font-size:11px;color:var(--sub);}
+.bar-bg{width:44px;height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:2px;}
+.row-right{text-align:right;}
+.row-amt{font-size:14px;font-weight:500;color:var(--text);}
+.row-pct{font-size:11px;color:var(--sub);}
+.del-btn{background:none;border:none;font-size:18px;cursor:pointer;color:#f07070;opacity:.6;padding:2px 4px;}
+
+/* CHART */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;}
+.chart-title{font-size:11px;font-weight:500;color:var(--sub);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+.chart-wrap{height:170px;position:relative;margin-bottom:10px;}
+.legend{display:flex;flex-direction:column;gap:7px;}
+.leg-row{display:flex;align-items:center;gap:8px;font-size:12px;}
+.leg-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+.leg-name{flex:1;color:var(--text);}
+.leg-amt{font-weight:500;color:var(--text);}
+.leg-pct{color:var(--sub);min-width:34px;text-align:right;}
+
+/* BOTTOM NAV — MD3 */
+.bottomnav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:8px 0 calc(var(--safe-bottom));display:flex;justify-content:space-around;z-index:50;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--sub);cursor:pointer;padding:0 20px;}
+.nav-item.active{color:var(--orange-dark);}
+.nav-icon{width:24px;height:24px;display:flex;align-items:center;justify-content:center;}
+.nav-indicator{width:48px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:-4px;}
+.nav-item.active .nav-indicator{background:var(--orange-dim);}
+
+/* SHEETS */
+.sheet-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;}
+.sheet-overlay.open{display:block;}
+.sheet{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-radius:28px 28px 0 0;z-index:201;max-height:90vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,1,.45,1);}
+.sheet.open{transform:translateY(0);}
+.sheet-handle{width:32px;height:3px;background:rgba(255,255,255,.15);border-radius:2px;margin:12px auto 0;flex-shrink:0;}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 8px;flex-shrink:0;}
+.sheet-header h2{font-size:16px;font-weight:500;color:var(--text);}
+.sheet-close{font-size:14px;color:var(--orange-dark);background:none;border:none;cursor:pointer;font-weight:500;}
+.sheet-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(var(--safe-bottom) + 80px);}
+.edit-section{font-size:11px;font-weight:500;color:var(--sub);text-transform:uppercase;letter-spacing:.08em;margin:14px 0 6px;}
+.edit-group{background:var(--surface3);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.edit-row{display:flex;align-items:center;padding:12px 14px;gap:10px;border-bottom:1px solid var(--border);}
+.edit-row:last-child{border-bottom:none;}
+.edit-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.edit-label{font-size:14px;flex:1;color:var(--text);}
+.edit-unit{font-size:12px;color:var(--sub);}
+.edit-row input{width:90px;padding:5px 8px;border:1px solid var(--border);border-radius:10px;font-size:15px;text-align:right;background:var(--surface);color:var(--text);}
+.edit-row input:focus{outline:none;border-color:var(--orange);}
+.edit-row input[type=text]{width:auto;flex:1;text-align:left;}
+.type-toggle{display:flex;background:var(--surface3);border-radius:10px;padding:3px;margin:0 0 12px;}
+.type-btn{flex:1;padding:7px;border:none;background:transparent;color:var(--sub);font-size:13px;font-weight:500;border-radius:8px;cursor:pointer;}
+.type-btn.active{background:var(--orange-dark);color:#fff;}
+.color-row{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 12px;}
+.color-swatch{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+.color-swatch.selected{border-color:var(--text);}
+.save-bar{position:fixed;bottom:0;left:0;right:0;padding:10px 16px calc(var(--safe-bottom)+4px);background:var(--surface2);border-top:1px solid var(--border);z-index:202;display:flex;gap:10px;}
+.save-bar button{flex:1;padding:13px;border:none;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;}
+.btn-cancel{background:var(--surface2);color:var(--sub);}
+.btn-save{background:var(--orange-dark);color:#fff;}
+.dim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:299;}
+.dim.open{display:block;}
+.del-sheet{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-radius:28px 28px 0 0;z-index:300;padding:20px 16px calc(var(--safe-bottom)+12px);transform:translateY(100%);transition:transform .25s ease;}
+.del-sheet.open{transform:translateY(0);}
+.del-sheet h3{font-size:16px;font-weight:600;text-align:center;margin-bottom:6px;color:var(--text);}
+.del-sheet p{font-size:13px;color:var(--sub);text-align:center;margin-bottom:18px;}
+.del-confirm{width:100%;padding:14px;border:none;border-radius:14px;background:#cc3300;color:#fff;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:10px;}
+.del-cancel{width:100%;padding:14px;border:none;border-radius:14px;background:var(--surface2);color:var(--sub);font-size:15px;font-weight:500;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div class="statusbar"></div>
+
+<div class="topbar">
+  <div class="logo-row">
+    <svg width="40" height="52" viewBox="0 0 24 42" fill="none">
+      <path d="M10,42 L8.5,13 L12,10 L15.5,13 L14,42 Z" fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.85)" stroke-width="0.8"/>
+      <path d="M8.5,13 Q7,6 12,3 Q17,6 15.5,13 Z" fill="rgba(255,255,255,0.8)"/>
+      <path d="M10,40 L10,34 Q12,31 14,34 L14,40 Z" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="0.7"/>
+      <circle cx="12" cy="13" r="3.2" fill="white"/>
+      <circle cx="12" cy="13" r="1.4" fill="#BA7517"/>
+      <g transform="rotate(-42,12,13)"><path d="M10.3,13 L10,0 L12,-2.5 L14,0 L13.7,13 Z" fill="white"/><line x1="7.5" y1="5" x2="16.5" y2="5" stroke="white" stroke-width="0.5" opacity="0.6"/></g>
+      <g transform="rotate(42,12,13)"><path d="M10.3,13 L10,0 L12,-2.5 L14,0 L13.7,13 Z" fill="white" opacity="0.65"/></g>
+      <g transform="rotate(138,12,13)"><path d="M10.3,13 L10,0 L12,-2.5 L14,0 L13.7,13 Z" fill="white" opacity="0.35"/></g>
+      <g transform="rotate(-138,12,13)"><path d="M10.3,13 L10,0 L12,-2.5 L14,0 L13.7,13 Z" fill="white" opacity="0.18"/></g>
+    </svg>
+    <div>
+      <div class="logo-name">değirmen</div>
+      <div class="logo-slogan">Çarkı çevirmek senin elinde</div>
+    </div>
+  </div>
+  <div class="cur-group">
+    <button class="cur-pill active" onclick="setCurrency('EUR',this)">€</button>
+    <button class="cur-pill" onclick="setCurrency('USD',this)">$</button>
+    <button class="cur-pill" onclick="setCurrency('TRY',this)">₺</button>
+  </div>
+</div>
+
+<div class="seg-wrap">
+  <div class="seg">
+    <button class="seg-btn active" onclick="setTab('monthly',this)">Aylık</button>
+    <button class="seg-btn" onclick="setTab('weekly',this)">Haftalık</button>
+  </div>
+</div>
+
+<div class="income-hero">
+  <div class="income-label">Haftalık net gelir</div>
+  <div class="income-row">
+    <div class="income-input-wrap">
+      <span class="income-sym" id="cur-symbol">€</span>
+      <input class="income-input" type="number" id="income-input" value="760" inputmode="numeric" oninput="onIncomeInput(+this.value)">
+    </div>
+    <div class="income-right">
+      <div class="income-sub-lbl" id="monthly-label">Aylık</div>
+      <div class="income-sub-val" id="monthly-val">€3.291</div>
+    </div>
+  </div>
+  <div class="slider-row">
+    <span id="sl-min">100</span>
+    <input type="range" min="100" max="2000" value="760" step="1" id="slider" oninput="onSlider(+this.value)">
+    <span id="sl-max">2000</span>
+  </div>
+  <div class="slider-hint">kaydır veya yukarıya yaz</div>
+</div>
+
+<div class="scroll">
+  <div id="alert-box"></div>
+  <div class="summary-strip" id="summary"></div>
+
+  <div class="chart-card">
+    <div class="chart-title">Dağılım</div>
+    <div class="chart-wrap"><canvas id="donut" role="img" aria-label="Harcama dağılımı"></canvas></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="section-hdr">Sabit Giderler <button class="add-btn-inline" onclick="openAddSheet(true)">+ Ekle</button></div>
+  <div class="row-group" id="fixed-rows"></div>
+
+  <div class="section-hdr" style="margin-top:16px;">Değişken Giderler <button class="add-btn-inline" onclick="openAddSheet(false)">+ Ekle</button></div>
+  <div class="row-group" id="var-rows"></div>
+
+  <div style="text-align:center;padding:24px 0 8px;">
+    <span style="font-size:10px;font-weight:300;letter-spacing:2px;color:rgba(186,117,23,0.4);font-family:system-ui,sans-serif;">Created by Gökay <span style="letter-spacing:2px;">GÜL</span></span>
+  </div>
+</div>
+
+<div class="bottomnav">
+  <div class="nav-item active" onclick="document.querySelector('.scroll').scrollTo({top:0,behavior:'smooth'})">
+    <div class="nav-indicator"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+    <span>Bütçe</span>
+  </div>
+  <div class="nav-item" onclick="openEditSheet()">
+    <div class="nav-indicator"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+    <span>Düzenle</span>
+  </div>
+  <div class="nav-item" onclick="openAddSheet(false)">
+    <div class="nav-indicator"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
+    <span>Ekle</span>
+  </div>
+</div>
+
+<!-- EDIT SHEET -->
+<div class="sheet-overlay" id="edit-overlay" onclick="closeEditSheet()"></div>
+<div class="sheet" id="edit-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><h2>Fiyatları Düzenle</h2><button class="sheet-close" onclick="closeEditSheet()">İptal</button></div>
+  <div class="sheet-scroll"><p style="font-size:12px;color:var(--sub);margin-bottom:4px;">Tutarlar EUR bazında.</p><div id="edit-body"></div></div>
+  <div class="save-bar"><button class="btn-cancel" onclick="closeEditSheet()">İptal</button><button class="btn-save" onclick="saveEdit()">Kaydet</button></div>
+</div>
+
+<!-- ADD SHEET -->
+<div class="sheet-overlay" id="add-overlay" onclick="closeAddSheet()"></div>
+<div class="sheet" id="add-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><h2>Gider Ekle</h2><button class="sheet-close" onclick="closeAddSheet()">İptal</button></div>
+  <div class="sheet-scroll" style="padding-top:8px;">
+    <div class="edit-group" style="margin-bottom:10px;">
+      <div class="edit-row"><span style="font-size:13px;color:var(--sub);min-width:48px;">Ad</span><input type="text" id="add-name" placeholder="örn. Spor salonu"></div>
+      <div class="edit-row"><span style="font-size:13px;color:var(--sub);min-width:48px;">Tutar</span><span id="add-sym" style="font-size:14px;color:var(--sub);">€</span><input type="number" id="add-amount" placeholder="0" min="0" inputmode="numeric"><span class="edit-unit">/ay</span></div>
+    </div>
+    <div class="type-toggle">
+      <button class="type-btn active" onclick="setAddType(false,this)">Değişken</button>
+      <button class="type-btn" onclick="setAddType(true,this)">Sabit</button>
+    </div>
+    <p style="font-size:11px;color:var(--sub);margin-bottom:6px;letter-spacing:.5px;">RENK SEÇ</p>
+    <div class="color-row" id="color-picker"></div>
+  </div>
+  <div class="save-bar"><button class="btn-cancel" onclick="closeAddSheet()">İptal</button><button class="btn-save" onclick="saveAdd()">Ekle</button></div>
+</div>
+
+<!-- DELETE -->
+<div class="dim" id="del-dim"></div>
+<div class="del-sheet" id="del-sheet" onclick="event.stopPropagation()">
+  <div style="width:32px;height:3px;background:rgba(0,0,0,0.15);border-radius:2px;margin:0 auto 16px;"></div>
+  <h3>Gideri Sil</h3>
+  <p id="del-text"></p>
+  <button class="del-confirm" onclick="confirmDelete()">Sil</button>
+  <button class="del-cancel" onclick="closeDelSheet()">İptal</button>
+</div>
+
+<script>
+const W2M=4.33;
+const COLORS=['#EF9F27','#BA7517','#534AB7','#185FA5','#0F6E56','#3B6D11','#D85A30','#639922','#1D9E75','#D4537E','#993556','#E24B4A'];
+const CURRENCIES={EUR:{symbol:'€',rate:1},USD:{symbol:'$',rate:1.08},TRY:{symbol:'₺',rate:35.5}};
+let selectedColor=COLORS[0],addIsFixed=false,deleteTargetId=null,currentTab='monthly',currentCurrency='EUR',weeklyIncome=760,chart;
+
+let categories=[
+  {id:'kira',name:'Kira',color:'#EF9F27',monthly:825,fixed:true,note:'aylık sabit'},
+  {id:'sigorta',name:'Araç sigortası',color:'#BA7517',monthly:55,fixed:true,note:'aylık sabit'},
+  {id:'bisiklet',name:'Bisiklet kirası',color:'#534AB7',monthly:68,fixed:true,note:'aylık sabit'},
+  {id:'vergi',name:'Araba vergisi',color:'#185FA5',monthly:25,fixed:true,note:'€75/3 ay'},
+  {id:'yakit',name:'Yakıt (paylaşımlı)',color:'#D85A30',monthly:125,fixed:false,note:'ikiye bölünmüş'},
+  {id:'market',name:'Market / yemek',color:'#3B6D11',monthly:476,fixed:false,note:'azaltmak istiyorsun'},
+  {id:'telefon',name:'Telefon faturası',color:'#639922',monthly:40,fixed:false,note:'aylık sabit'},
+  {id:'internet',name:'İnternet',color:'#0F6E56',monthly:7,fixed:false,note:'aylık sabit'},
+  {id:'spotify',name:'Spotify',color:'#1D9E75',monthly:13,fixed:false,note:'aylık sabit'},
+  {id:'eglence',name:'Eğlence / sosyal',color:'#D4537E',monthly:173,fixed:false,note:'~€40/hafta'},
+  {id:'giyim',name:'Giyim',color:'#993556',monthly:75,fixed:false,note:'ort. €50-100'},
+];
+
+function load(){const s=localStorage.getItem('butce_android_v1');if(s){try{const p=JSON.parse(s);categories=p.cats||categories;currentCurrency=p.cur||'EUR';weeklyIncome=p.weekly||760;}catch(e){}}}
+function save(){localStorage.setItem('butce_android_v1',JSON.stringify({cats:categories,cur:currentCurrency,weekly:weeklyIncome}));}
+load();
+
+function cur(){return CURRENCIES[currentCurrency];}
+function fmt(v){return cur().symbol+Math.round(v*cur().rate).toLocaleString('tr-TR');}
+
+function setCurrency(code,btn){
+  currentCurrency=code;
+  document.querySelectorAll('.cur-pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('cur-symbol').textContent=cur().symbol;
+  document.getElementById('add-sym').textContent=cur().symbol;
+  save();update(weeklyIncome);
+}
+
+function setTab(tab,btn){
+  currentTab=tab;
+  document.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  update(weeklyIncome);
+}
+
+function onSlider(val){weeklyIncome=val;document.getElementById('income-input').value=val;update(val);}
+
+function onIncomeInput(val){
+  if(!val||val<1)return;
+  weeklyIncome=val;
+  const sl=document.getElementById('slider');
+  const max=Math.max(val*1.6,1000);
+  sl.max=Math.round(max);sl.value=val;
+  document.getElementById('sl-max').textContent=Math.round(max).toLocaleString();
+  update(val);
+}
+
+function getAmt(cat){return currentTab==='monthly'?cat.monthly:parseFloat((cat.monthly/W2M).toFixed(2));}
+
+function update(weekly){
+  weeklyIncome=weekly;save();
+  const income=currentTab==='monthly'?Math.round(weekly*W2M):weekly;
+  document.getElementById('monthly-label').textContent=currentTab==='monthly'?'Aylık':'Haftalık';
+  document.getElementById('monthly-val').textContent=fmt(income);
+
+  const totalSpend=categories.reduce((s,c)=>s+getAmt(c),0);
+  const savings=income-totalSpend;
+  const savPct=((savings/income)*100).toFixed(1);
+  const target=Math.round(income*0.2);
+
+  const ab=document.getElementById('alert-box');
+  if(savings<0)ab.innerHTML=`<div class="alert a-bad">⚠️ Giderler geliri ${fmt(Math.abs(savings))} aşıyor!</div>`;
+  else if(savings<target)ab.innerHTML=`<div class="alert a-warn">💡 %${savPct} tasarruf — %20 için ${fmt(target-savings)} daha azalt.</div>`;
+  else ab.innerHTML=`<div class="alert a-ok">✓ ${fmt(savings)} tasarruf (%${savPct}) — hedefi aşıyorsun!</div>`;
+
+  document.getElementById('summary').innerHTML=`
+    <div class="sum-card"><div class="sum-label">Gelir</div><div class="sum-val">${fmt(income)}</div></div>
+    <div class="sum-card"><div class="sum-label">Gider</div><div class="sum-val">${fmt(totalSpend)}</div></div>
+    <div class="sum-card"><div class="sum-label">Tasarruf</div><div class="sum-val" style="color:${savings>=target?'#3B6D11':savings>0?'#BA7517':'#A32D2D'}">${fmt(savings)}</div><div class="sum-sub">%${savPct}</div></div>
+  `;
+
+  function renderRows(id,cats){
+    const c=document.getElementById(id);c.innerHTML='';
+    if(!cats.length){c.innerHTML='<div style="padding:14px;font-size:13px;color:var(--sub);text-align:center;">Henüz gider yok</div>';return;}
+    cats.forEach(cat=>{
+      const amt=getAmt(cat);const pct=((amt/income)*100).toFixed(1);const barW=Math.min(parseFloat(pct)/35*100,100);
+      const d=document.createElement('div');d.className='row-inner';
+      d.innerHTML=`<span class="dot" style="background:${cat.color}"></span>
+        <span class="row-text"><span class="row-name">${cat.name}</span></span>
+        <div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:${cat.color}"></div></div>
+        <div class="row-right"><div class="row-amt">${fmt(amt)}</div><div class="row-pct">%${pct}</div></div>
+        <button class="del-btn" onclick="openDelSheet('${cat.id}')">−</button>`;
+      c.appendChild(d);
+    });
+  }
+  renderRows('fixed-rows',categories.filter(c=>c.fixed));
+  renderRows('var-rows',categories.filter(c=>!c.fixed));
+
+  const data=categories.map(c=>parseFloat(getAmt(c).toFixed(2)));
+  const colors=categories.map(c=>c.color);
+  if(chart){chart.data.datasets[0].data=data;chart.data.datasets[0].backgroundColor=colors;chart.update();}
+  else{chart=new Chart(document.getElementById('donut'),{type:'doughnut',data:{labels:categories.map(c=>c.name),datasets:[{data,backgroundColor:colors,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${fmt(ctx.parsed)}`}}}}});}
+
+  const leg=document.getElementById('legend');leg.innerHTML='';
+  [...categories].sort((a,b)=>getAmt(b)-getAmt(a)).slice(0,6).forEach(cat=>{
+    const amt=getAmt(cat);const pct=((amt/income)*100).toFixed(1);
+    leg.innerHTML+=`<div class="leg-row"><span class="leg-dot" style="background:${cat.color}"></span><span class="leg-name">${cat.name}</span><span class="leg-amt">${fmt(amt)}</span><span class="leg-pct">%${pct}</span></div>`;
+  });
+}
+
+function openEditSheet(){
+  const body=document.getElementById('edit-body');body.innerHTML='';
+  function sec(label,cats){
+    body.innerHTML+=`<div class="edit-section">${label}</div>`;
+    if(!cats.length){body.innerHTML+='<p style="font-size:13px;color:var(--sub);padding:6px 0;">Henüz gider yok</p>';return;}
+    let html='<div class="edit-group">';
+    cats.forEach(cat=>{html+=`<div class="edit-row"><span class="edit-dot" style="background:${cat.color}"></span><label class="edit-label">${cat.name}</label><span class="edit-unit">€</span><input type="number" id="ei-${cat.id}" value="${cat.monthly}" min="0" inputmode="numeric"></div><div class="edit-row" style="padding-top:4px;padding-bottom:8px;"><span style="font-size:11px;color:var(--sub);min-width:60px;letter-spacing:.5px;">YORUM</span><input type="text" id="en-${cat.id}" value="${cat.note||''}" placeholder="Yorum ekle..." style="flex:1;background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--sub);font-size:12px;outline:none;padding:2px 0;"></div>`;});
+    html+='</div>';body.innerHTML+=html;
+  }
+  sec('Sabit',categories.filter(c=>c.fixed));
+  sec('Değişken',categories.filter(c=>!c.fixed));
+  document.getElementById('edit-overlay').classList.add('open');
+  document.getElementById('edit-sheet').classList.add('open');
+}
+function closeEditSheet(){document.getElementById('edit-overlay').classList.remove('open');document.getElementById('edit-sheet').classList.remove('open');}
+function saveEdit(){
+  categories.forEach(cat=>{const el=document.getElementById('ei-'+cat.id);if(el)cat.monthly=parseFloat(el.value)||0;const en=document.getElementById('en-'+cat.id);if(en)cat.note=en.value.trim();});
+  save();closeEditSheet();if(chart){chart.destroy();chart=null;}update(weeklyIncome);
+}
+
+function openAddSheet(isFixed){
+  addIsFixed=isFixed;
+  document.getElementById('add-name').value='';
+  document.getElementById('add-amount').value='';
+  document.getElementById('add-sym').textContent=cur().symbol;
+  document.querySelectorAll('.type-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&!isFixed)||(i===1&&isFixed)));
+  selectedColor=COLORS[0];
+  const cp=document.getElementById('color-picker');cp.innerHTML='';
+  COLORS.forEach(c=>{const s=document.createElement('div');s.className='color-swatch'+(c===selectedColor?' selected':'');s.style.background=c;s.onclick=()=>{selectedColor=c;document.querySelectorAll('.color-swatch').forEach(x=>x.classList.remove('selected'));s.classList.add('selected');};cp.appendChild(s);});
+  document.getElementById('add-overlay').classList.add('open');
+  document.getElementById('add-sheet').classList.add('open');
+  setTimeout(()=>document.getElementById('add-name').focus(),350);
+}
+function setAddType(isFixed,btn){addIsFixed=isFixed;document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+function closeAddSheet(){document.getElementById('add-overlay').classList.remove('open');document.getElementById('add-sheet').classList.remove('open');}
+function saveAdd(){
+  const name=document.getElementById('add-name').value.trim();
+  const rawAmt=parseFloat(document.getElementById('add-amount').value)||0;
+  if(!name){document.getElementById('add-name').focus();return;}
+  categories.push({id:'cat_'+Date.now(),name,color:selectedColor,monthly:rawAmt/cur().rate,fixed:addIsFixed,note:addIsFixed?'aylık sabit':'değişken'});
+  save();closeAddSheet();if(chart){chart.destroy();chart=null;}update(weeklyIncome);
+}
+
+function openDelSheet(id){
+  deleteTargetId=id;
+  const cat=categories.find(c=>c.id===id);
+  document.getElementById('del-text').textContent=`"${cat?.name}" giderini silmek istediğine emin misin?`;
+  document.getElementById('del-dim').classList.add('open');
+  document.getElementById('del-sheet').classList.add('open');
+}
+function closeDelSheet(){
+  document.getElementById('del-dim').classList.remove('open');
+  document.getElementById('del-sheet').classList.remove('open');
+  deleteTargetId=null;
+}
+document.getElementById('del-dim').addEventListener('click', closeDelSheet);
+function confirmDelete(){
+  if(deleteTargetId){categories=categories.filter(c=>c.id!==deleteTargetId);save();}
+  closeDelSheet();if(chart){chart.destroy();chart=null;}update(weeklyIncome);
+}
+
+document.getElementById('cur-symbol').textContent=cur().symbol;
+document.getElementById('income-input').value=weeklyIncome;
+document.getElementById('slider').value=weeklyIncome;
+update(weeklyIncome);
+</script>
+</script>
+</body>
+</html>
